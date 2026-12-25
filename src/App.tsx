@@ -302,16 +302,31 @@ export default function App() {
   };
 
   const showErr = (err: unknown, fallback = 'Action failed.') => {
-    const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-    setNotice({ kind: 'error', text: typeof detail === 'string' ? detail : fallback });
+    const axiosErr = err as {
+      response?: { status?: number; data?: { detail?: string } };
+      config?: { url?: string };
+    };
+    const detail = axiosErr?.response?.data?.detail;
+    if (typeof detail === 'string') {
+      setNotice({ kind: 'error', text: detail });
+      return;
+    }
+    const status = axiosErr?.response?.status;
+    const url = axiosErr?.config?.url;
+    setNotice({
+      kind: 'error',
+      text: status ? `${fallback} (HTTP ${status}${url ? ` on ${url}` : ''})` : fallback,
+    });
   };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [dashRes, bizRes, invRes, memRes, asgRes, taskRes, matRes, feeRes, docRes, actRes] =
+      // Load dashboard first so first-time CA firm provisioning completes
+      // before firing the remaining requests in parallel.
+      const dashRes = await api.get<DashboardData>('/ca-firm/dashboard');
+      const [bizRes, invRes, memRes, asgRes, taskRes, matRes, feeRes, docRes, actRes] =
         await Promise.all([
-          api.get<DashboardData>('/ca-firm/dashboard'),
           api
             .get<{ businesses?: ClientRow[]; totals?: OverviewTotals }>('/businesses/overview', {
               params: { period },
