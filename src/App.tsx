@@ -409,13 +409,25 @@ export default function App() {
           ssoExchangeInFlight = false;
           localStorage.removeItem('ca_token');
           localStorage.removeItem('ca_refresh_token');
+          const rawDetail = err?.response?.data?.detail;
+          if (
+            rawDetail &&
+            typeof rawDetail === 'object' &&
+            rawDetail.code === 'phone_verification_required' &&
+            rawDetail.verify_url
+          ) {
+            const target = new URL(String(rawDetail.verify_url));
+            target.searchParams.set('app', 'ca');
+            window.location.assign(target.toString());
+            return;
+          }
           const status = err?.response?.status as number | undefined;
           const isAuthRejection = status === 400 || status === 401 || status === 403;
           if (isAuthRejection && redirectToLogin()) {
             return;
           }
           const detail =
-            err?.response?.data?.detail ||
+            (typeof rawDetail === 'string' ? rawDetail : rawDetail?.message) ||
             (status
               ? `Could not complete sign-in (HTTP ${status}).`
               : 'Could not reach the API server. Please check CORS and API configuration.');
