@@ -390,14 +390,21 @@ export default function App() {
           setAuthState('ready');
           await loadAll();
         })
-        .catch(() => {
+        .catch((err) => {
           ssoExchangeInFlight = false;
           localStorage.removeItem('ca_token');
           localStorage.removeItem('ca_refresh_token');
-          if (redirectToLogin()) {
+          const status = err?.response?.status as number | undefined;
+          const isAuthRejection = status === 400 || status === 401 || status === 403;
+          if (isAuthRejection && redirectToLogin()) {
             return;
           }
-          setAuthError('Your sign-in link expired or was already used.');
+          const detail =
+            err?.response?.data?.detail ||
+            (status
+              ? `Could not complete sign-in (HTTP ${status}).`
+              : 'Could not reach the API server. Please check CORS and API configuration.');
+          setAuthError(String(detail));
           setAuthState('error');
         });
       return;
