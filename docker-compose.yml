@@ -11,14 +11,14 @@ services:
         API_UPSTREAM: "${API_UPSTREAM:-erp-stack-api:8000}"
     restart: unless-stopped
     expose:
-      - "80"
+      - "8080"
     networks:
       - dokploy-network
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3

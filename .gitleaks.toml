@@ -1,0 +1,52 @@
+# GlyteOne Frontend Secret Detection Policy (no blanket *.example allowlists)
+title = "GlyteOne Secret Detection Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "glyteone-api-key"
+description = "GlyteOne ERP API key (si_ prefix)"
+regex = '''\bsi_[a-f0-9]{32,64}\b'''
+tags = ["key", "glyteone", "api"]
+
+[[rules]]
+id = "glyteone-telegram-bot-token"
+description = "Telegram Bot API token"
+regex = '''\b[0-9]{8,12}:[A-Za-z0-9_-]{32,45}\b'''
+tags = ["telegram", "bot", "token"]
+
+[[rules]]
+id = "glyteone-secret-key"
+description = "SECRET_KEY assignment"
+regex = '''(?i)\bSECRET_KEY\s*[:=]\s*["']?([A-Za-z0-9+/=_\-!@#$%^&*]{16,})["']?'''
+secretGroup = 1
+tags = ["app", "jwt", "secret"]
+
+[[rules]]
+id = "glyteone-phonepe-secret"
+description = "PhonePe client secret or webhook password assignment"
+regex = '''(?i)(PHONEPE_CLIENT_SECRET|PHONEPE_WEBHOOK_PASSWORD)\s*[:=]\s*["']?([A-Za-z0-9+/=_\-]{12,})["']?'''
+secretGroup = 2
+tags = ["phonepe", "payment", "secret"]
+
+[[rules]]
+id = "glyteone-stripe-secret-key"
+description = "Stripe secret key"
+regex = '''(?i)(?:\bSTRIPE_SECRET_KEY\s*[:=]\s*["']?(sk_(?:live|test)_[A-Za-z0-9]{16,})["']?|\b(sk_live_[A-Za-z0-9]{16,})\b)'''
+tags = ["stripe", "payment", "secret"]
+
+[[rules]]
+id = "glyteone-razorpay-key-secret"
+description = "Razorpay API key secret assignment"
+regex = '''(?i)\bRAZORPAY_KEY_SECRET\s*[:=]\s*["']?([A-Za-z0-9+/=_\-]{16,})["']?'''
+secretGroup = 1
+tags = ["razorpay", "payment", "secret"]
+
+[allowlist]
+description = "Exclude only generated lockfiles and installed dependencies."
+paths = [
+  '''(?i)(^|/)package-lock\.json$''',
+  '''(?i)(^|/)node_modules/''',
+  '''(?i)(^|/)dist/''',
+]
