@@ -472,16 +472,24 @@ export default function App() {
   const handleSaveTaskModal = async (e: FormEvent) => {
     e.preventDefault();
     if (!activeTask) return;
+    const prevTasks = tasks;
+    const taskId = activeTask.id;
+    const optimisticPatch = {
+      status: taskEdit.status,
+      arn_number: taskEdit.arn_number || null,
+      filed_date: taskEdit.filed_date || null,
+    };
+    setTasks((current) =>
+      current.map((t) => (t.id === taskId ? { ...t, ...optimisticPatch } : t)),
+    );
+    setActiveTask(null);
     try {
-      await api.put(`/ca-firm/tasks/${activeTask.id}`, {
-        status: taskEdit.status,
-        arn_number: taskEdit.arn_number || null,
-        filed_date: taskEdit.filed_date || null,
-      });
+      await api.put(`/ca-firm/tasks/${taskId}`, optimisticPatch);
       showOk('Filing updated.');
-      setActiveTask(null);
       await loadAll();
     } catch (err) {
+      setTasks(prevTasks);
+      setActiveTask(activeTask);
       showErr(err, 'Could not update filing.');
     }
   };
