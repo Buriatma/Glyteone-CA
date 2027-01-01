@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, openBooksWithSession, redirectToLogin, UPGRADES_URL } from './api';
+import CaHelpWidget from './CaHelpWidget';
 
 type Section = 'dashboard' | 'compliance' | 'clients' | 'team' | 'billing' | 'documents' | 'settings';
 type BusinessesPeriod = 'this_month' | 'this_quarter' | 'this_fy' | 'all_time';
@@ -1592,6 +1593,7 @@ export default function App() {
           </div>
         </div>
       )}
+      <CaHelpWidget />
     </div>
   );
 }
