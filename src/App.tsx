@@ -821,6 +821,7 @@ export default function App() {
       </aside>
 
       <div className="ca-main">
+        <CaBroadcastBanner />
         <header className="ca-topbar">
           <div className="ca-topbar__title">{navItems.find((n) => n.id === section)?.label}</div>
           <div className="ca-topbar__actions">
@@ -912,6 +913,84 @@ export default function App() {
                   <span className="ca-kpi-hint">{kpis?.active_team ?? 0} active team members</span>
                 </div>
               </div>
+
+              {(() => {
+                const activeClients = kpis?.total_clients ?? clients.length;
+                const firmSlug = (dashboard?.firm?.name || 'FIRM')
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]+/g, '_')
+                  .replace(/^_|_$/g, '')
+                  .slice(0, 14) || 'FIRM';
+                const referralCode = `CA_REF_${firmSlug}`;
+                const tier =
+                  activeClients >= 25
+                    ? { name: 'Platinum Partner', comm: '20%', nextLabel: 'Max tier reached', nextTarget: 25, pct: 100 }
+                    : activeClients >= 10
+                      ? { name: 'Gold Partner', comm: '15%', nextLabel: `${25 - activeClients} more to Platinum (20%)`, nextTarget: 25, pct: Math.round((activeClients / 25) * 100) }
+                      : activeClients >= 3
+                        ? { name: 'Silver Partner', comm: '10%', nextLabel: `${10 - activeClients} more to Gold (15%)`, nextTarget: 10, pct: Math.round((activeClients / 10) * 100) }
+                        : { name: 'CA Practice (Free)', comm: '0%', nextLabel: `${3 - activeClients} more to Silver (10% credit)`, nextTarget: 3, pct: Math.round((activeClients / 3) * 100) };
+                const referralUrl = `${UPGRADES_URL}?promo=${encodeURIComponent(referralCode)}`;
+                const waText = `Switch your GST billing & books to GlyteOne Books — use our CA partner code ${referralCode} at checkout so we can collaborate live: ${referralUrl}`;
+                const estMonthlyComm = activeClients * 399 * (activeClients >= 25 ? 0.2 : activeClients >= 10 ? 0.15 : activeClients >= 3 ? 0.1 : 0);
+
+                return (
+                  <div className="ca-card">
+                    <div className="ca-card__header">
+                      <div>
+                        <span className="ca-badge ca-badge--ok">100% Free for CAs · Partner Program</span>
+                        <h3 className="ca-card__title" style={{ marginTop: 6 }}>
+                          {tier.name} · {activeClients} connected client{activeClients === 1 ? '' : 's'}
+                        </h3>
+                        <span className="ca-kpi-hint">
+                          Commission rate: <strong>{tier.comm}</strong> · Est. monthly on Pro referrals: <strong>{fmtCurrency(Math.round(estMonthlyComm))}</strong> · {tier.nextLabel}
+                        </span>
+                      </div>
+                      <div className="ca-topbar__actions">
+                        <button
+                          type="button"
+                          className="ca-btn ca-btn--sm"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(referralCode);
+                            showOk(`Copied partner code ${referralCode}`);
+                          }}
+                        >
+                          <Copy size={14} /> {referralCode}
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ca-btn ca-btn--sm ca-btn--primary"
+                        >
+                          <MessageSquare size={14} /> Share on WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        height: 8,
+                        borderRadius: 999,
+                        overflow: 'hidden',
+                        background: 'var(--border, rgba(148,163,184,0.22))',
+                        marginTop: 8,
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${Math.min(100, Math.max(4, tier.pct))}%`,
+                          background: 'var(--accent, #10b981)',
+                          transition: 'width 300ms ease',
+                        }}
+                      />
+                    </div>
+                    <span className="ca-kpi-hint" style={{ display: 'block', marginTop: 6 }}>
+                      Clients enter <code>{referralCode}</code> at checkout. Paid commissions &amp; payouts sync directly from GlyteOne Admin.
+                    </span>
+                  </div>
+                );
+              })()}
 
               <div className="ca-card">
                 <div className="ca-card__header">
@@ -1513,6 +1592,41 @@ export default function App() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function CaBroadcastBanner() {
+  const [banner, setBanner] = useState<{ level: string; message: string } | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const configured = (import.meta.env.VITE_ADMIN_API_URL as string | undefined)?.replace(/\/+$/, '');
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const base = configured || (isLocal ? 'http://localhost:3001' : 'https://admin.glyte.one');
+    let cancelled = false;
+    fetch(`${base}/public/broadcast?app=ca`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { active?: boolean; level?: string; message?: string } | null) => {
+        if (!cancelled && data?.active && data.message) {
+          setBanner({ level: data.level || 'info', message: data.message });
+        }
+      })
+      .catch(() => {
+        // Silent fail when offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!banner || dismissed) return null;
+  const bg = banner.level === 'warning' ? '#451a03' : banner.level === 'success' ? '#052e16' : '#0c2340';
+  const color = banner.level === 'warning' ? '#fde68a' : banner.level === 'success' ? '#86efac' : '#bae6fd';
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 18px', background: bg, color, fontSize: 13 }}>
+      <span>{banner.message}</span>
+      <button type="button" onClick={() => setDismissed(true)} style={{ background: 'transparent', border: 0, color, cursor: 'pointer', fontSize: 16, lineHeight: 1 }} aria-label="Dismiss announcement">×</button>
     </div>
   );
 }
