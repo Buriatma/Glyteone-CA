@@ -1603,7 +1603,7 @@ function CaBroadcastBanner() {
   useEffect(() => {
     const configured = (import.meta.env.VITE_ADMIN_API_URL as string | undefined)?.replace(/\/+$/, '');
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const base = configured || (isLocal ? 'http://localhost:3001' : 'https://admin.glyte.one');
+    const base = configured || (isLocal ? 'http://localhost:3001' : 'https://admin.buriatma.dpdns.org');
     let cancelled = false;
     fetch(`${base}/public/broadcast?app=ca`)
       .then((r) => (r.ok ? r.json() : null))
